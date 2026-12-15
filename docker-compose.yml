@@ -1,0 +1,66 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: shopflow-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-shopflow}
+      POSTGRES_USER: ${DB_USERNAME:-shopflow_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-shopflow_pass}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - shopflow_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-shopflow_user} -d ${DB_NAME:-shopflow}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: shopflow-redis
+    ports:
+      - "${REDIS_HOST_PORT:-6380}:6379"
+    volumes:
+      - shopflow_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: shopflow-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-shopflow}
+      DB_USERNAME: ${DB_USERNAME:-shopflow_user}
+      DB_PASSWORD: ${DB_PASSWORD:-shopflow_pass}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      JWT_SECRET: ${JWT_SECRET:-shopflow-local-docker-secret-key-change-in-prod-256-bit}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+      CHECKOUT_RESERVATION_TTL_MINUTES: ${CHECKOUT_RESERVATION_TTL_MINUTES:-15}
+    ports:
+      - "${SERVER_HOST_PORT:-8081}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  shopflow_pgdata:
+  shopflow_redisdata:

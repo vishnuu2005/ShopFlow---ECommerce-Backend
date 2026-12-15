@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:shopflow_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  flyway:
+    enabled: false
+  cache:
+    type: simple
+
+app:
+  jwt:
+    secret: test-jwt-secret-key-for-shopflow-unit-and-integration-tests-256-bit
+    expiration-ms: 3600000
+  checkout:
+    reservation-ttl-minutes: 15
